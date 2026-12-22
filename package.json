@@ -1,0 +1,56 @@
+{
+  "name": "dsh-handoff-ledger",
+  "version": "0.2.0",
+  "description": "Host-only handoff ledger for long DSH sessions and tasks: standing rules, bounded append/read tools, active brief, hash-anchored refs and append-only supersession in a durable Markdown file. Does not modify compaction.",
+  "license": "MIT",
+  "author": "dsh-handoff-ledger contributors",
+  "homepage": "https://github.com/yuzhoufw86/dsh-handoff-ledger#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yuzhoufw86/dsh-handoff-ledger.git"
+  },
+  "bugs": {
+    "url": "https://github.com/yuzhoufw86/dsh-handoff-ledger/issues"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "handoff-ledger",
+    "context-management",
+    "long-sessions",
+    "memory"
+  ],
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "engines": {
+    "node": ">=22",
+    "dsh": "^0.3.0-rc.4"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "files": [
+    "index.js",
+    "src",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "test"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  }
+}

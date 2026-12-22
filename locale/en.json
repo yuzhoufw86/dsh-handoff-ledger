@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Handoff ledger",
+    "description": "A standing handoff discipline, two bounded tools, and a durable workspace Markdown ledger for long sessions and tasks, with an active brief, hash-verifiable file refs, append-only supersession and checks. Leaves every compaction plugin untouched.",
+    "detail": "docs/DETAIL.md"
+  }
+}

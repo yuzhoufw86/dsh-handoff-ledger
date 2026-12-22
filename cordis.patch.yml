@@ -1,0 +1,6 @@
+# Host-only bundle. Installs one plugin entry; it does not touch any
+# compaction/context plugin, its thresholds, or its configuration.
+- insert:
+    - id: dsh-handoff-ledger
+      name: dsh-handoff-ledger
+      config: {}
