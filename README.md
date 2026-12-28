@@ -35,7 +35,7 @@
 从 GitHub Release 的预构建包安装（未发布到 npm）：
 
 ```sh
-dsh plugin --profile <profile> add "https://github.com/yuzhoufw86/dsh-handoff-ledger/releases/download/v0.2.0/dsh-handoff-ledger-0.2.0.tgz"
+dsh plugin --profile <profile> add "https://github.com/yuzhoufw86/dsh-handoff-ledger/releases/download/v0.3.0/dsh-handoff-ledger-0.3.0.tgz"
 ```
 
 或从仓库源码安装：

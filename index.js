@@ -9,6 +9,31 @@ import { buildTools, HANDOFF_PROMPT, PROMPT_SECTION } from './src/tools.js';
 export const name = 'dsh-handoff-ledger';
 export const inject = ['tools', 'systemPrompt', 'workingDirectory'];
 
+const PORTABLE_SCHEMA_KEYS = new Set([
+  'type', 'oneOf', 'properties', 'required', 'additionalProperties', 'items',
+  'enum', 'const', 'description', 'title', 'default', 'examples',
+]);
+
+// Keep range/length/pattern checks in each tool's execute validation. DSH 0.4
+// accepts only this portable JSON Schema subset at registration.
+function portableSchema(node) {
+  if (node === null || typeof node !== 'object' || Array.isArray(node)) return node;
+  const out = {};
+  for (const [key, value] of Object.entries(node)) {
+    if (!PORTABLE_SCHEMA_KEYS.has(key)) continue;
+    if (key === 'properties' && value && typeof value === 'object' && !Array.isArray(value)) {
+      out.properties = Object.fromEntries(Object.entries(value).map(([name, child]) => [name, portableSchema(child)]));
+    } else if (key === 'items' && value && typeof value === 'object') {
+      out.items = portableSchema(value);
+    } else if (key === 'oneOf' && Array.isArray(value)) {
+      out.oneOf = value.map(portableSchema);
+    } else {
+      out[key] = value;
+    }
+  }
+  return out;
+}
+
 export function apply(ctx, _config = {}) {
   // Placement is deliberately between deployment persona (0), plan policy
   // (500) / team policy (600) and tool guidance; it is not a replacement
@@ -22,6 +47,10 @@ export function apply(ctx, _config = {}) {
     text: HANDOFF_PROMPT,
   });
   for (const tool of buildTools(ctx)) {
-    ctx.tools.register(tool);
+    ctx.tools.register({
+      ...tool,
+      parameters: portableSchema(tool.parameters),
+      output: { ...tool.output, schema: portableSchema(tool.output.schema) },
+    });
   }
 }

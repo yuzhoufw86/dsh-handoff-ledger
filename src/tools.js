@@ -47,6 +47,35 @@ const output = {
   render: (_args, value) => textBlocks(String(value?.report ?? '')),
 };
 
+function validate(spec, args, where) {
+  if (!args || typeof args !== 'object' || Array.isArray(args)) throw new Error(`${where}: expected an object`);
+  for (const key of spec.required ?? []) {
+    if (args[key] === undefined) throw new Error(`${where}: required field missing: ${key}`);
+  }
+  for (const [key, rule] of Object.entries(spec.properties)) {
+    const value = args[key];
+    if (value === undefined) continue;
+    const { type, items, enum: choices, minimum, maximum, pattern } = rule;
+    if (items) {
+      if (!Array.isArray(value) || value.some((one) => typeof one !== 'string' || (pattern && !new RegExp(pattern).test(one)))) {
+        throw new Error(`${where}: each refs item must be a string`);
+      }
+    } else if (type === 'integer' && !Number.isInteger(value)
+      || type === 'number' && (typeof value !== 'number' || !Number.isFinite(value))
+      || type === 'string' && typeof value !== 'string'
+      || type !== 'integer' && type !== 'number' && type !== 'string' && type !== 'array' && typeof value !== type) {
+      throw new Error(`${where}: expected ${type}: ${key}`);
+    }
+    if ((minimum !== undefined && value < minimum) || (maximum !== undefined && value > maximum)) {
+      throw new Error(`${where}: numeric limits violated: ${key}`);
+    }
+    if (type !== 'array' && type !== 'number' && type !== 'integer' && choices && !choices.includes(value)) {
+      throw new Error(`${where}: invalid choice: ${key}`);
+    }
+  }
+  return args;
+}
+
 function requireSession(exec) {
   const id = exec?.agent?.session?.id ?? exec?.agent?.id;
   if (typeof id !== 'string' || id.trim() === '') {
@@ -92,6 +121,7 @@ export function buildTools(ctx) {
     },
     output,
     async execute(args, exec) {
+      validate(append.parameters, args, 'handoff_append');
       const cwd = await getCwd(ctx, exec);
       const session = requireSession(exec);
       const ledger = new HandoffLedger({ workspace: cwd, session });
@@ -124,17 +154,20 @@ export function buildTools(ctx) {
     },
     output,
     async execute(args, exec) {
+      validate(read.parameters, args, 'handoff_read');
       const cwd = await getCwd(ctx, exec);
       const ownSession = sessionKey(requireSession(exec));
-      let session = args.session === undefined ? ownSession : sessionKey(args.session);
-      let ledger = new HandoffLedger({ workspace: cwd, session });
+      args = { ...args };
+      if (args.session === '' && !args.view) args.session = undefined;
+      let requestedSession = args.session === undefined ? ownSession : sessionKey(args.session);
+      let ledger = new HandoffLedger({ workspace: cwd, session: requestedSession });
       let intro = '';
       if (args.session === undefined && !ledger.exists()) {
         const available = listWorkspaceLedgers(cwd);
         if (available.length === 1 && available[0].error === null) {
-          session = available[0].session;
-          ledger = new HandoffLedger({ workspace: cwd, session });
-          intro = `This session has no ledger yet; reading the only workspace ledger (${session}). Pass session explicitly for another ledger.\n\n`;
+          requestedSession = available[0].session;
+          ledger = new HandoffLedger({ workspace: cwd, session: requestedSession });
+          intro = `This session has no ledger yet; reading the only workspace ledger (${requestedSession}). Pass session explicitly for another ledger.\n\n`;
         } else {
           const lines = [`No handoff ledger for current session ${ownSession} in this workspace.`];
           if (available.length === 0) lines.push('No workspace handoff ledgers exist yet. Create one with handoff_append when a durable fact appears.');
@@ -150,7 +183,7 @@ export function buildTools(ctx) {
         }
       }
       if (!ledger.exists()) {
-        return { report: intro + `No handoff ledger exists for session ${session} in this workspace (${ledger.path}).` };
+        return { report: intro + `No handoff ledger exists for session ${requestedSession} in this workspace (${ledger.path}).` };
       }
       const view = args.view ?? 'recent';
       if (view === 'brief') {
@@ -158,7 +191,7 @@ export function buildTools(ctx) {
           throw new Error('view:"brief" does not accept afterSeq/beforeSeq/limit');
         }
         if (args.scope !== undefined) throw new Error('scope is only valid for view:"verify"');
-        const entries = ledger.load().filter((entry) => args.kind === undefined || entry.kind === args.kind);
+        const entries = ledger.load().filter((entry) => !args.kind || entry.kind === args.kind);
         const limits = args.kind === undefined ? BRIEF_LIMITS : { [args.kind]: BRIEF_LIMITS[args.kind] };
         return { report: intro + formatBrief(entries, { budgetChars: MAX_BRIEF_CHARS, limits, path: ledger.path }) };
       }
@@ -184,7 +217,8 @@ export function buildTools(ctx) {
       }
       if (args.scope !== undefined) throw new Error('scope is only valid for view:"verify"');
       const selection = ledger.select({
-        kind: args.kind,
+        // Real DSH strict schemas may materialize omitted enum fields as ''.
+        kind: args.kind || undefined,
         afterSeq: args.afterSeq,
         beforeSeq: args.beforeSeq,
         limit: args.limit,

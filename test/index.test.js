@@ -17,12 +17,12 @@ function fakeHost(workspace) {
   return { ctx, sections, tools };
 }
 
-test('plugin module exports the expected metadata and registers host-only pieces', () => {
+test('plugin module exports the expected metadata and registers host-only pieces', async () => {
   assert.equal(name, 'dsh-handoff-ledger');
   assert.deepEqual(inject, ['tools', 'systemPrompt', 'workingDirectory']);
   const ws = mkdtempSync(join(tmpdir(), 'handoff-index-'));
   const { ctx, sections, tools } = fakeHost(ws);
-  apply(ctx);
+  await apply(ctx);
   assert.equal(sections.length, 1);
   assert.equal(sections[0].name, PROMPT_SECTION);
   assert.equal(sections[0].text, HANDOFF_PROMPT);
@@ -47,7 +47,7 @@ test('plugin module exports the expected metadata and registers host-only pieces
 test('host tools append, deduplicate, and read back through exec contract', async () => {
   const ws = mkdtempSync(join(tmpdir(), 'handoff-index-'));
   const { ctx, tools } = fakeHost(ws);
-  apply(ctx);
+  await apply(ctx);
   const append = tools.get('handoff_append');
   const read = tools.get('handoff_read');
   const exec = { agent: { session: { id: 'session-through-host' } }, signal: new AbortController().signal };
@@ -71,7 +71,7 @@ test('host tools append, deduplicate, and read back through exec contract', asyn
 test('new session with no ledger lists summaries or reads the only readable ledger', async () => {
   const ws = mkdtempSync(join(tmpdir(), 'handoff-index-'));
   const { ctx, tools } = fakeHost(ws);
-  apply(ctx);
+  await apply(ctx);
   const read = tools.get('handoff_read');
   const append = tools.get('handoff_append');
   const execNew = { agent: { session: { id: 'session-new' } }, signal: new AbortController().signal };
@@ -104,7 +104,7 @@ test('handoff_read brief/verify views work through the host tools', async () => 
   const doc = join(ws, 'docs', 'plan.md');
   writeFileSync(doc, 'first line\nsecond line\n', 'utf8');
   const { ctx, tools } = fakeHost(ws);
-  apply(ctx);
+  await apply(ctx);
   const append = tools.get('handoff_append');
   const read = tools.get('handoff_read');
   const exec = { agent: { session: { id: 'session-views' } }, signal: new AbortController().signal };

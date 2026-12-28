@@ -3,6 +3,19 @@
 All notable changes to this project are documented here. This project follows
 [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-28
+
+### Changed
+
+- DSH 0.4 compatibility: tool registration now exposes only the portable JSON
+  Schema subset accepted by DSH 0.4 (`type`, `oneOf`, `properties`, `required`,
+  `additionalProperties`, `items`, `enum`, `const`, `description`, `title`,
+  `default`, `examples`); range, length and pattern checks moved into each
+  tool's `execute` validation.
+- `engines.dsh` raised to `^0.4.0-alpha.1`; tests await host `apply()`.
+- Omitted or empty `kind`/`view` enum fields materialized as `''` by strict
+  DSH schemas are treated as absent.
+
 ## [0.2.0] - 2026-12-22
 
 ### Added

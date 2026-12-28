@@ -1,6 +1,6 @@
 {
   "name": "dsh-handoff-ledger",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Host-only handoff ledger for long DSH sessions and tasks: standing rules, bounded append/read tools, active brief, hash-anchored refs and append-only supersession in a durable Markdown file. Does not modify compaction.",
   "license": "MIT",
   "author": "dsh-handoff-ledger contributors",
@@ -31,7 +31,7 @@
   },
   "engines": {
     "node": ">=22",
-    "dsh": "^0.3.0-rc.4"
+    "dsh": "^0.4.0-alpha.1"
   },
   "dsh": {
     "bundle": {
